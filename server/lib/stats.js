@@ -45,10 +45,18 @@ function expectedPctOf(row, today) {
 // post 4/10, stories 1/20 → 17%). Ncoin'ga aloqasi yo'q. Tracker
 // paneli (projPct, PROJ_POST_VAZNI) va boti (lib/notify.js → projectPct)
 // bilan AYNAN bir xil — birini o'zgartirsangiz, uchalasini.
+//
+// 2026-11-30: QO'SHIMCHA ISH (rejadan ortiq post/stories). Reja to'liq
+// bajarilgan bo'lsa foiz 100% dan oshadi; to'liq bo'lmasa har tur o'z
+// rejasi bilan chegaralanadi. Panel (projBall/projPct) va bot bilan bir xil.
 const POST_VAZNI = 4;
+function projectBall(doneK, k, doneS, s) {
+  const toliq = doneK >= k && doneS >= s;
+  return POST_VAZNI * (toliq ? doneK : Math.min(doneK, k)) + (toliq ? doneS : Math.min(doneS, s));
+}
 function projectPct(doneK, k, doneS, s) {
   const jami = POST_VAZNI * k + s;
-  return jami > 0 ? Math.round(((POST_VAZNI * doneK + doneS) / jami) * 100) : 0;
+  return jami > 0 ? Math.round((projectBall(doneK, k, doneS, s) / jami) * 100) : 0;
 }
 
 function initials(name) {
@@ -483,7 +491,8 @@ async function getWallStats() {
   let soonestDaysLeft = null;
   const projects = projectRows.map((row) => {
     const tempo = classifyProject(row, today);
-    const remaining = Math.max(0, row.posts_target + row.stories_target - row.done_k - row.done_s);
+    // Bir turdagi qo'shimcha ish ikkinchisining kamini yopmaydi.
+    const remaining = Math.max(0, row.posts_target - row.done_k) + Math.max(0, row.stories_target - row.done_s);
     const entry = {
       label: row.label,
       doneCount: row.done_k + row.done_s,
@@ -535,12 +544,12 @@ async function getWallStats() {
   // Jamoa foizi ham loyiha foizi kabi BALL bo'yicha (2026-11-10): ekran
   // pastida "73/230" o'rniga shu ko'rsatiladi, chunki oddiy son ball
   // bo'yicha hisoblangan loyiha foizlariga mos kelmaydi.
-  const teamPct = projectPct(
-    projectRows.reduce((sum, row) => sum + row.done_k, 0),
-    projectRows.reduce((sum, row) => sum + row.posts_target, 0),
-    projectRows.reduce((sum, row) => sum + row.done_s, 0),
-    projectRows.reduce((sum, row) => sum + row.stories_target, 0),
-  );
+  // Har loyihaning bali alohida hisoblanadi (qo'shimcha ish qoidasi
+  // loyiha ichida) — panelning jamoa foizi bilan bir xil.
+  const teamJami = projectRows.reduce((sum, row) => sum + POST_VAZNI * row.posts_target + row.stories_target, 0);
+  const teamPct = teamJami > 0
+    ? Math.round((projectRows.reduce((sum, row) => sum + projectBall(row.done_k, row.posts_target, row.done_s, row.stories_target), 0) / teamJami) * 100)
+    : 0;
 
   // Oy nomi/yil ham "bugun" (Tashkent) satridan olinadi — server qaysi
   // UTC vaqtda ishlashidan qat'i nazar bir xil bo'lishi uchun (masalan
