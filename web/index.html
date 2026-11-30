@@ -337,7 +337,10 @@
 
   var TOKEN_KEY = "wall_token";
   var REFRESH_MS = 60000;
-  var CELEBRATE_POLL_MS = 6000;
+  // 3 s: shu so'rov botdagi «📺 TV ekran» tugmasini ham sezadi (mehmon
+  // rejimi darhol yoqilishi kerak). Tezroq qilish Vercel so'rovlar
+  // limitiga yaqinlashtiradi (~0,9 mln/oy, Hobby limiti 1 mln).
+  var CELEBRATE_POLL_MS = 3000;
   var CELEBRATE_SHOW_MS = 5000;
   var CELEBRATE_KIND_LABEL = { post: "Postni bajardi", stories: "Storiesni bajardi", task: "Vazifani bajardi", coin: "Mukofot oldi!" };
   // Holat — rejadan necha FOIZ orqada ekaniga qarab (server/lib/stats.js):
@@ -882,7 +885,7 @@
   function renderTasksBoard(board) {
     stopTasksRotation();
     var b = $("tasks-board");
-    if (!board) { b.innerHTML = ""; return; }
+    if (!board) { b.innerHTML = ""; $("tasks-count-label").textContent = ""; return; }
     $("tasks-count-label").textContent = board.openCount + " ta ochiq vazifa";
     b.innerHTML = board.columns.map(function (c) {
       return '<div class="tv-col" data-col="' + c.key + '">' +
@@ -1559,7 +1562,12 @@
       celebrateSince = data.now || new Date(nowMs()).toISOString();
       // Botda «📺 TV ekran» bosildi — 60 soniyalik yangilanishni
       // kutmasdan darhol qayta yuklaymiz.
-      if (data.screenMode && lastData && data.screenMode !== screenMode) loadStats();
+      if (data.screenMode && lastData && data.screenMode !== screenMode) {
+        // Mehmon kirib kelyapti — loyihalarni /api/stats javobini
+        // kutmasdan DARHOL yashiramiz; doska bir soniyada to'ladi.
+        if (data.screenMode === "vazifalar") applyScreenMode({ screenMode: "vazifalar", tasksBoard: null });
+        loadStats();
+      }
       (data.events || []).forEach(function (ev) {
         preloadCelebrationSound(ev.soundUrl);
         celebrateQueue.push(ev);
