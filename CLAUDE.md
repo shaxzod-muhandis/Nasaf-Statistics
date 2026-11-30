@@ -29,6 +29,7 @@ Til: interfeys, izohlar, commit xabarlari — **o'zbekcha (lotin)**.
 | `server/app.js` | Express: `/`, `/api/auth/request-code`, `/api/auth/verify-code`, `/api/stats`, `/api/celebrations` |
 | `server/lib/stats.js` | **Barcha hisob-kitob**: loyiha foizi, reja, holat, reyting, lenta, tabriklar |
 | `server/lib/auth.js` | OTP kod, rate limit, JWT |
+| `server/lib/vazifalar.js` | Mehmon rejimi: `app_settings.tv_ekran_rejimi` (Tracker bot yozadi) va vazifalar doskasi |
 | `server/lib/db.js`, `telegram.js`, `dates.js` | Baza, bot orqali xabar, Toshkent sanasi |
 | `api/index.js` | Vercel kirish nuqtasi (`server/app.js` ni qayta ishlatadi) |
 | `server/local.js` | Lokal server (`npm run dev`, port 5077) |
@@ -89,6 +90,11 @@ o'qing.
   aylantirish ataylab olib tashlangan.
 - **Ekran uxlamasligi:** Wake Lock + zaxira sifatida yashirin video
   (`keepScreenAwake`). Olib tashlamang — televizor ekrani o'chib qoladi.
+- **Mehmon rejimi.** Botdagi «🙈 TV: vazifalar» / «📊 TV: loyihalar»
+  tugmalari `app_settings.tv_ekran_rejimi` ni o'zgartiradi; TV uni
+  `/api/celebrations` orqali ~6 s da sezadi va loyihalar panelini
+  vazifalar doskasi bilan almashtiradi. Bu rejimda `/api/stats` loyihalarni
+  umuman qaytarmaydi. Doska qoidalari Tracker Vazifalar bo'limi bilan bir xil.
 - **Soat Toshkent vaqtida** (`tashkentNow`), televizor vaqt zonasiga
   bog'liq emas.
 - **Tabrik ovozi** Web Audio orqali chalinadi (webOS avtomatik ijroni

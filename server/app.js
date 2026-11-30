@@ -11,6 +11,7 @@ const fs = require("fs");
 const express = require("express");
 const { requestCode, verifyCode, requireAuth } = require("./lib/auth");
 const { getWallStats, getCelebrations } = require("./lib/stats");
+const { getScreenMode, getTasksBoard } = require("./lib/vazifalar");
 
 const app = express();
 app.use(express.json());
@@ -34,7 +35,15 @@ app.post("/api/auth/verify-code", verifyCode);
 
 app.get("/api/stats", requireAuth, async (req, res) => {
   try {
+    // Mehmon rejimida loyihalar ro'yxati javobga UMUMAN qo'shilmaydi —
+    // faqat yashirib qo'yish yetmaydi: sahifa kodida ham turmasin.
+    const screenMode = await getScreenMode();
     const stats = await getWallStats();
+    if (screenMode === "vazifalar") {
+      stats.projects = [];
+      stats.tasksBoard = await getTasksBoard();
+    }
+    stats.screenMode = screenMode;
     res.json(stats);
   } catch (e) {
     console.error("Stats xatosi:", e);
@@ -50,8 +59,10 @@ app.get("/api/celebrations", requireAuth, async (req, res) => {
   try {
     const since = req.query.since ? new Date(req.query.since) : new Date();
     if (isNaN(since.getTime())) return res.status(400).json({ error: "since noto'g'ri" });
-    const events = await getCelebrations(since.toISOString());
-    res.json({ ok: true, events, now: new Date().toISOString() });
+    const [events, screenMode] = await Promise.all([getCelebrations(since.toISOString()), getScreenMode()]);
+    // `screenMode` — botdagi «📺 TV ekran» tugmasi bosilsa, TV buni
+    // keyingi so'rovda (≤6 s) ko'rib, ekranni darhol almashtiradi.
+    res.json({ ok: true, events, screenMode, now: new Date().toISOString() });
   } catch (e) {
     console.error("Celebrations xatosi:", e);
     res.status(500).json({ error: e.message });

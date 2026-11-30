@@ -173,6 +173,36 @@
   .celebrate-row-name { font: 600 21px Sora, sans-serif; color: #0f172a; letter-spacing: -.01em; }
   .celebrate-row-detail { font: 400 16px Sora, sans-serif; color: #6B7280; margin-top: 2px; }
   .celebrate-more { font: 500 16px Sora, sans-serif; color: #9AA1AC; margin-top: 2px; }
+  /* ── Mehmon rejimi: vazifalar doskasi (Tracker → Vazifalar, D05) ── */
+  #tasks-board { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; padding: 16px; overflow: hidden; min-height: 0; }
+  .tv-col { background: #f1f3f6; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; min-height: 0; }
+  .tv-col-hdr { display: flex; align-items: center; gap: 9px; padding: 4px 4px 2px; flex: none; }
+  .tv-col-dot { width: 10px; height: 10px; border-radius: 99px; flex: none; box-sizing: border-box; }
+  .tv-col-title { font: 600 18px Sora, sans-serif; color: #0f172a; letter-spacing: -.01em; }
+  .tv-col-count { min-width: 28px; height: 26px; padding: 0 8px; border-radius: 99px; background: #fff; display: inline-flex; align-items: center; justify-content: center; font: 600 14px Sora, sans-serif; color: #6b7280; }
+  .tv-col-page { margin-left: auto; font: 500 13px Sora, sans-serif; color: #9aa1ac; }
+  .tv-col-body { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow: hidden; }
+  .tv-card { background: #fff; border-radius: 13px; padding: 13px 15px; display: flex; flex-direction: column; gap: 9px; box-shadow: inset 0 0 0 1px rgba(15,23,42,.09); flex: none; }
+  .tv-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .tv-tag { height: 26px; padding: 0 9px; border-radius: 8px; background: #fff; display: inline-flex; align-items: center; font: 600 14px Sora, sans-serif; }
+  .tv-pri { font: 600 14px Sora, sans-serif; }
+  .tv-title { font: 600 17px/1.35 Sora, sans-serif; color: #0f172a; letter-spacing: -.01em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+  .tv-foot { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .tv-proj { flex: 1; min-width: 0; font: 400 14px Sora, sans-serif; color: #6b7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tv-due { font: 600 14px Sora, sans-serif; color: #8b929c; white-space: nowrap; flex: none; }
+  .tv-due.late { color: #dc2626; }
+  .tv-due.soon { color: #a45f08; }
+  .tv-avs { display: flex; flex: none; }
+  .tv-av { width: 28px; height: 28px; border-radius: 99px; background: #fff; box-shadow: inset 0 0 0 1px rgba(15,23,42,.14), 0 0 0 2px #fff; display: flex; align-items: center; justify-content: center; font: 600 12px Sora, sans-serif; color: #6b7280; position: relative; overflow: hidden; }
+  .tv-av + .tv-av { margin-left: -8px; }
+  .tv-av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .tv-card.done { opacity: .78; }
+  .tv-card.done .tv-title { text-decoration: line-through; color: #8b929c; }
+  @media (max-width: 880px) {
+    #tasks-board { grid-template-columns: minmax(0, 1fr); overflow: visible; }
+    .tv-col, .tv-col-body { overflow: visible; }
+  }
+  .tv-empty { text-align: center; color: #9aa1ac; font: 500 15px Sora, sans-serif; padding: 14px 0; }
 </style>
 </head>
 <body>
@@ -229,7 +259,7 @@
     <div id="dash-body" style="flex:1;display:flex;flex-direction:column;gap:22px;padding:24px 40px 30px;overflow:hidden">
       <div id="dash-main-grid" style="flex:1;display:grid;grid-template-columns:1fr 460px;gap:22px;overflow:hidden">
 
-        <div style="background:#fff;border:1px solid rgba(15,23,42,.09);border-radius:20px;display:flex;flex-direction:column;overflow:hidden">
+        <div id="projects-panel" style="background:#fff;border:1px solid rgba(15,23,42,.09);border-radius:20px;display:flex;flex-direction:column;overflow:hidden">
           <div id="projects-panel-header" style="padding:20px 26px;border-bottom:1px solid rgba(15,23,42,.08);display:flex;align-items:center;gap:20px;flex:none">
             <div style="font:600 21px Sora,sans-serif;color:#0f172a;letter-spacing:-.02em">Loyihalar</div>
             <div id="projects-count-label" style="font:400 16px Sora,sans-serif;color:#9AA1AC"></div>
@@ -238,6 +268,16 @@
             <div id="project-status-filter" style="display:flex;align-items:center;gap:8px"></div>
           </div>
           <div id="projects-grid" style="flex:1;display:grid;grid-auto-rows:minmax(150px, 1fr);gap:14px;padding:16px;overflow:hidden;min-width:0"></div>
+        </div>
+
+        <!-- Mehmon rejimi: botdagi «📺 TV ekran» tugmasi bilan loyihalar
+             o'rniga shu doska chiqadi (server/lib/vazifalar.js). -->
+        <div id="tasks-panel" style="background:#fff;border:1px solid rgba(15,23,42,.09);border-radius:20px;display:none;flex-direction:column;overflow:hidden">
+          <div style="padding:20px 26px;border-bottom:1px solid rgba(15,23,42,.08);display:flex;align-items:center;gap:20px;flex:none">
+            <div style="font:600 21px Sora,sans-serif;color:#0f172a;letter-spacing:-.02em">Vazifalar</div>
+            <div id="tasks-count-label" style="font:400 16px Sora,sans-serif;color:#9AA1AC"></div>
+          </div>
+          <div id="tasks-board"></div>
         </div>
 
         <div style="display:flex;flex-direction:column;gap:22px;overflow:hidden">
@@ -631,7 +671,9 @@
   }
   window.addEventListener("resize", function () {
     fitCanvas();
-    if (lastData) renderProjects(lastData.projects);
+    if (!lastData) return;
+    if (screenMode === "vazifalar") renderTasksBoard(lastData.tasksBoard);
+    else renderProjects(lastData.projects);
   });
 
   // ── Clock ──
@@ -751,8 +793,7 @@
     // qayta urinib ko'riladi.
     (data.celebrationSounds || []).forEach(preloadCelebrationSound);
 
-    renderProjectStatusFilter(data.projects);
-    renderProjects(data.projects);
+    applyScreenMode(data);
 
     startFeedRotation(data.todayFeed);
     var now = tashkentNow();
@@ -771,6 +812,119 @@
       $("team-done").textContent = data.summary.teamDoneCount;
       $("team-target").textContent = "/" + data.summary.teamTargetCount;
       $("month-label").textContent = MONTHS[now.getUTCMonth()].toLowerCase() + "da";
+    }
+  }
+
+  // ── Ekran rejimi: loyihalar yoki (mehmon kelganda) vazifalar ──
+  var screenMode = "loyihalar";
+  function applyScreenMode(data) {
+    var mode = data.screenMode === "vazifalar" ? "vazifalar" : "loyihalar";
+    screenMode = mode;
+    if (mode === "vazifalar") {
+      // Loyiha kartalari DOM'dan ham olib tashlanadi — faqat yashirish
+      // emas — va sahifalash to'xtatiladi.
+      if (projectRotateTimer) { clearInterval(projectRotateTimer); projectRotateTimer = null; }
+      $("projects-grid").innerHTML = "";
+      $("project-status-filter").innerHTML = "";
+      $("projects-panel").style.display = "none";
+      $("tasks-panel").style.display = "flex";
+      renderTasksBoard(data.tasksBoard);
+    } else {
+      stopTasksRotation();
+      $("tasks-board").innerHTML = "";
+      $("tasks-panel").style.display = "none";
+      $("projects-panel").style.display = "flex";
+      renderProjectStatusFilter(data.projects);
+      renderProjects(data.projects);
+    }
+  }
+
+  // Vazifalar doskasi — Tracker'dagi kabi 4 ustun. Ustunga sig'magan
+  // kartalar sahifalarga bo'linadi va har 20 soniyada keyingisiga
+  // o'tadi (loyihalar bilan bir xil yondashuv: TV'ga hech kim qo'l
+  // tekkizmaydi, kesilgan karta esa umuman ko'rinmay qolardi).
+  var TASKS_ROTATE_MS = 20000;
+  var tasksRotateTimer = null;
+  var tasksTick = 0;
+  var TV_COL_DOT = {
+    assigned: "border:2px solid #9aa1ac",
+    in_progress: "background:#2f7ab9",
+    review: "background:#d97706",
+    done: "background:#16a34a",
+  };
+  function stopTasksRotation() {
+    if (tasksRotateTimer) { clearInterval(tasksRotateTimer); tasksRotateTimer = null; }
+  }
+  function hexA(hex, a) {
+    var n = parseInt(String(hex).slice(1), 16);
+    return "rgba(" + ((n >> 16) & 255) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + a + ")";
+  }
+  function tvCardHtml(t) {
+    var tinted = t.tag && !t.done;
+    var style = tinted ? ' style="background:' + t.tag.bg + ";box-shadow:inset 0 0 0 1px " + hexA(t.tag.ink, 0.22) + '"' : "";
+    var top = t.tag || t.priority
+      ? '<div class="tv-card-top">' +
+          (t.tag ? '<span class="tv-tag" style="color:' + t.tag.ink + '">#' + esc(t.tag.name) + "</span>" : "<span></span>") +
+          (t.priority ? '<span class="tv-pri" style="color:' + t.priority.color + '">' + esc(t.priority.label) + "</span>" : "") +
+        "</div>"
+      : "";
+    var avs = (t.assignees || []).map(function (a) {
+      return '<span class="tv-av">' + esc(a.initial) +
+        (a.avatarUrl ? '<img src="' + esc(a.avatarUrl) + '" alt="" onerror="this.remove()">' : "") + "</span>";
+    }).join("");
+    return '<div class="tv-card' + (t.done ? " done" : "") + '"' + style + ">" + top +
+      '<div class="tv-title">' + esc(t.title) + "</div>" +
+      '<div class="tv-foot"><span class="tv-proj">' + esc(t.projectLabel) + "</span>" +
+        '<span class="tv-due ' + esc(t.dueCls) + '">' + esc(t.dueText) + "</span>" +
+        (avs ? '<span class="tv-avs">' + avs + "</span>" : "") +
+      "</div></div>";
+  }
+  function renderTasksBoard(board) {
+    stopTasksRotation();
+    var b = $("tasks-board");
+    if (!board) { b.innerHTML = ""; return; }
+    $("tasks-count-label").textContent = board.openCount + " ta ochiq vazifa";
+    b.innerHTML = board.columns.map(function (c) {
+      return '<div class="tv-col" data-col="' + c.key + '">' +
+        '<div class="tv-col-hdr"><span class="tv-col-dot" style="' + TV_COL_DOT[c.key] + '"></span>' +
+        '<span class="tv-col-title">' + esc(c.label) + '</span><span class="tv-col-count">' + c.tasks.length + "</span>" +
+        '<span class="tv-col-page"></span></div>' +
+        '<div class="tv-col-body">' +
+          (c.tasks.length ? c.tasks.slice(0, 80).map(tvCardHtml).join("") : '<div class="tv-empty">—</div>') +
+        "</div></div>";
+    }).join("");
+
+    // Har ustunda kartalarni balandligiga qarab sahifalarga bo'lamiz.
+    var cols = [];
+    Array.prototype.forEach.call(b.querySelectorAll(".tv-col"), function (col) {
+      var body = col.querySelector(".tv-col-body");
+      var cards = body.querySelectorAll(".tv-card");
+      // Telefonda sahifa o'zi aylanadi — hammasi bir sahifada.
+      var avail = isMobileLayout() ? Infinity : body.clientHeight;
+      var gap = 10, used = 0, pages = [[]];
+      Array.prototype.forEach.call(cards, function (card) {
+        var h = card.offsetHeight;
+        var need = (pages[pages.length - 1].length ? gap : 0) + h;
+        if (used + need > avail && pages[pages.length - 1].length) { pages.push([]); used = 0; need = h; }
+        pages[pages.length - 1].push(card);
+        used += need;
+      });
+      cols.push({ col: col, pages: pages });
+    });
+    function showPage() {
+      cols.forEach(function (c) {
+        var n = c.pages.length;
+        var i = tasksTick % n;
+        c.pages.forEach(function (pg, j) {
+          pg.forEach(function (card) { card.style.display = j === i ? "" : "none"; });
+        });
+        c.col.querySelector(".tv-col-page").textContent = n > 1 ? i + 1 + " / " + n : "";
+      });
+    }
+    tasksTick = 0;
+    showPage();
+    if (cols.some(function (c) { return c.pages.length > 1; })) {
+      tasksRotateTimer = setInterval(function () { tasksTick++; showPage(); }, TASKS_ROTATE_MS);
     }
   }
 
@@ -1403,6 +1557,9 @@
       if (!res.ok) return;
       var data = await res.json();
       celebrateSince = data.now || new Date(nowMs()).toISOString();
+      // Botda «📺 TV ekran» bosildi — 60 soniyalik yangilanishni
+      // kutmasdan darhol qayta yuklaymiz.
+      if (data.screenMode && lastData && data.screenMode !== screenMode) loadStats();
       (data.events || []).forEach(function (ev) {
         preloadCelebrationSound(ev.soundUrl);
         celebrateQueue.push(ev);
