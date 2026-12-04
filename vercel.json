@@ -1,7 +1,4 @@
 {
-  "redirects": [
-    { "source": "/", "destination": "https://tizim.nasafdigital.uz/tv", "permanent": false }
-  ],
   "rewrites": [
     { "source": "/", "destination": "/api/index" },
     { "source": "/api/(.*)", "destination": "/api/index" }
