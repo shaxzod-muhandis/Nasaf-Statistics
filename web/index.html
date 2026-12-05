@@ -110,6 +110,15 @@
   @keyframes spin { to { transform: rotate(360deg); } }
   #loading-overlay .loading-text { font: 500 16px Sora, sans-serif; color: #6B7280; }
 
+  /* Ovoz qulflangan bo'lsa — pastki o'ng burchakda kichik eslatma */
+  #audio-hint {
+    position: fixed; right: 18px; bottom: 18px; z-index: 60;
+    display: none; align-items: center; gap: 8px;
+    padding: 8px 14px; border-radius: 99px;
+    background: rgba(15,23,42,.82); color: #fff;
+    font: 500 15px Sora, sans-serif;
+  }
+
   /* ── Filtrlar ── */
   .filter-chip {
     height: 28px; padding: 0 12px; border-radius: 99px; border: 1px solid rgba(15,23,42,.12);
@@ -231,6 +240,7 @@
   </div>
 </div>
 
+<div id="audio-hint">🔇 Ovoz o'chiq — pultda OK tugmasini bir marta bosing</div>
 <div id="dashboard-screen">
   <div id="loading-overlay"><div class="spinner"></div><div class="loading-text">Ma'lumotlar yuklanmoqda…</div></div>
   <div id="dashboard-viewport">
@@ -1221,18 +1231,44 @@
   var celebrateShowing = false;
   var audioCtx = null;
 
-  function unlockAudio() {
-    if (audioCtx) return;
-    try {
-      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    } catch (e) { /* brauzer qo'llamasa — ovozsiz davom etadi */ }
+  // Ovoz holatini ekranda ko'rsatadi: audioCtx ishlamayotgan bo'lsa,
+  // pastda "pultda OK bosing" eslatmasi chiqadi. Avval televizor qayta
+  // yoqilgach hech kim pultni bosmasa, tabriklar jimgina ovozsiz
+  // o'tib ketardi va buni hech kim sezmasdi (2026-12-05).
+  function updateAudioHint() {
+    var el = document.getElementById("audio-hint");
+    if (!el) return;
+    var ok = !!(audioCtx && audioCtx.state === "running");
+    el.style.display = ok ? "none" : "flex";
   }
+
+  function unlockAudio() {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") {
+        var p = audioCtx.resume();
+        if (p && typeof p.then === "function") p.then(updateAudioHint, updateAudioHint);
+      }
+      audioCtx.onstatechange = updateAudioHint;
+    } catch (e) { /* brauzer qo'llamasa — ovozsiz davom etadi */ }
+    updateAudioHint();
+  }
+  // Sahifa ochilishi bilan urinib ko'ramiz: webOS ilovasi ichida
+  // ko'pincha bosishsiz ham ruxsat beriladi. Bermasa — kontekst
+  // "suspended" bo'lib turadi va birinchi bosishda ochiladi.
+  unlockAudio();
   // Faqat `click` emas — televizor pultida bosish `keydown` yoki
-  // `pointerdown` bo'lib kelishi mumkin. Qaysi biri birinchi kelsa,
-  // audio o'shanda ochiladi.
+  // `pointerdown` bo'lib kelishi mumkin. `once` emas: kontekst keyin
+  // yana to'xtab qolsa (televizor uyqu rejimi), keyingi bosish qayta
+  // ochadi.
   ["click", "pointerdown", "touchstart", "keydown"].forEach(function (evName) {
-    document.addEventListener(evName, unlockAudio, { once: true });
+    document.addEventListener(evName, unlockAudio);
   });
+  // Bosishsiz ruxsat keyinroq paydo bo'lishi mumkin — vaqti-vaqti bilan
+  // qayta urinamiz va eslatmani yangilaymiz.
+  setInterval(function () {
+    if (!audioCtx || audioCtx.state !== "running") unlockAudio();
+  }, 30000);
 
   // Qarsak ovozini haqiqiy audio fayl ulamasdan, Web Audio API orqali
   // "sintez" qiladi — bir nechta qisqa oq-shovqin portlashlari orqali
